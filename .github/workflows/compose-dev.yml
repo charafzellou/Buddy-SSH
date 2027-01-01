@@ -1,0 +1,32 @@
+name: Development Compose
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  proxy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Start the development stack
+        run: |
+          echo "BUDDY_SSH_TOKEN=$(openssl rand -hex 32)" > .env
+          docker compose -f docker-compose.dev.yml up --detach
+
+      - name: Reach the backend through the Vite proxy
+        run: |
+          curl --silent --fail --retry 120 --retry-delay 5 --retry-all-errors \
+            http://localhost:5173/healthz | grep '"status":"ok"'
+
+      - name: Show logs
+        if: failure()
+        run: docker compose -f docker-compose.dev.yml logs
