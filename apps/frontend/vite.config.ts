@@ -2,6 +2,9 @@ import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
+// Where the dev server proxies to. Compose sets it to the backend service.
+const backendURL = process.env.BUDDY_SSH_BACKEND_URL ?? 'http://localhost:8443'
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue()],
@@ -18,11 +21,11 @@ export default defineConfig({
     proxy: {
       // Proxy WebSocket + HTTP to the Go backend during dev (ADR-0009).
       '/ws': {
-        target: 'ws://localhost:8443',
+        target: backendURL,
         ws: true,
       },
       '/healthz': {
-        target: 'http://localhost:8443',
+        target: backendURL,
       },
     },
   },

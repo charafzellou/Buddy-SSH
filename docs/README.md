@@ -3,8 +3,9 @@
 This folder contains the complete design documentation for Buddy-SSH, an
 enterprise-grade WebSSH platform built with Vue 3 and Go.
 
-> **Status:** Design phase (Phases 1-10 of `PROMPT.md`). Implementation
-> (Phase 11) follows the roadmap in [`10-roadmap.md`](./10-roadmap.md).
+> These documents describe the intended design, which goes beyond the code in
+> places. Implementation follows the roadmap in
+> [`10-roadmap.md`](./10-roadmap.md).
 
 ## Reading order
 
