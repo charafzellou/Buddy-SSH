@@ -30,8 +30,8 @@ type Gateway struct {
 	KeepaliveInterval  time.Duration
 	IdleTimeout        time.Duration
 	DialSSH            backendssh.DialFunc
-	// MaxConnections caps concurrent websocket connections, and so SSH
-	// sessions. Zero means no limit.
+	// MaxConnections caps concurrent websocket connections. Zero means no
+	// limit.
 	MaxConnections int
 
 	openConnections   atomic.Int64
