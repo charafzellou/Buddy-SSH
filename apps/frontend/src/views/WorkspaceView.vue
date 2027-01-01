@@ -190,13 +190,8 @@ function handleQuickConnectOpenChange(open: boolean): void {
   }
 }
 
-// The interim known-hosts key (crypto/interimKnownHostsKey.ts) is
-// regenerated per page session, so a record pinned before the last reload
-// can no longer be decrypted — decrypt throws, indistinguishable from real
-// tampering. Falling back to "unknown" (first-use) here is the right
-// interim behavior: refusing to connect would be a dead end (the record
-// can never be decrypted again until M6 adds a real persistent key), while
-// first-use lets the user re-verify and re-pin, self-healing.
+// A record that fails to decrypt (damaged, or the stored key was lost) is
+// treated as unknown: the user gets the trust prompt again and can re-pin.
 async function lookupKnownHost(hostKey: string): ReturnType<typeof knownHostsStore.lookup> {
   try {
     return await knownHostsStore.lookup(hostKey)
