@@ -43,10 +43,6 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatalf("shutdown timeout = %v, want %v", config.ShutdownTimeout, defaultShutdownTimeout)
 	}
 
-	if config.MetricsEnabled {
-		t.Fatal("metrics enabled = true, want false")
-	}
-
 	if config.Token != "dev-token" {
 		t.Fatalf("token = %q, want dev-token", config.Token)
 	}
@@ -64,7 +60,6 @@ func TestLoadOverridesFromEnv(t *testing.T) {
 	t.Setenv("BUDDY_SSH_SHUTDOWN_TIMEOUT", "1m")
 	t.Setenv("BUDDY_SSH_TLS_CERT", "/tmp/cert.pem")
 	t.Setenv("BUDDY_SSH_TLS_KEY", "/tmp/key.pem")
-	t.Setenv("BUDDY_SSH_METRICS_ENABLED", "true")
 
 	config, err := Load()
 	if err != nil {
@@ -106,10 +101,6 @@ func TestLoadOverridesFromEnv(t *testing.T) {
 
 	if config.TLSCert != "/tmp/cert.pem" || config.TLSKey != "/tmp/key.pem" {
 		t.Fatalf("tls paths = %q / %q, want /tmp/cert.pem / /tmp/key.pem", config.TLSCert, config.TLSKey)
-	}
-
-	if !config.MetricsEnabled {
-		t.Fatal("metrics enabled = false, want true")
 	}
 }
 

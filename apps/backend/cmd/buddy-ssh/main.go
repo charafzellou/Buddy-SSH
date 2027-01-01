@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"fmt"
 	"log"
 	"log/slog"
 	"net"
@@ -19,8 +21,23 @@ import (
 )
 
 func runHealthcheck() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	scheme := "http"
 	client := &http.Client{Timeout: 3 * time.Second}
-	response, err := client.Get("http://127.0.0.1:8443/healthz")
+	if cfg.TLSCert != "" {
+		scheme = "https"
+		// The certificate is issued for the public name, not 127.0.0.1. This
+		// loopback probe only checks that the server answers.
+		client.Transport = &http.Transport{
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}, //nolint:gosec
+		}
+	}
+
+	response, err := client.Get(fmt.Sprintf("%s://127.0.0.1:%d/healthz", scheme, cfg.Port))
 	if err != nil {
 		return err
 	}
@@ -67,12 +84,29 @@ func run(args []string, signals <-chan os.Signal) error {
 		return err
 	}
 
-	listener, err := net.Listen("tcp", httpServer.Addr)
+	listener, err := listen(httpServer.Addr, cfg.TLSCert, cfg.TLSKey)
 	if err != nil {
 		return err
 	}
 
 	return serveWithShutdown(httpServer, listener, cfg.ShutdownTimeout, signals, logger)
+}
+
+// listen opens the server socket, wrapped in TLS when a certificate is set.
+func listen(address, certFile, keyFile string) (net.Listener, error) {
+	if certFile == "" {
+		return net.Listen("tcp", address)
+	}
+
+	certificate, err := tls.LoadX509KeyPair(certFile, keyFile)
+	if err != nil {
+		return nil, fmt.Errorf("load TLS certificate: %w", err)
+	}
+
+	return tls.Listen("tcp", address, &tls.Config{
+		Certificates: []tls.Certificate{certificate},
+		MinVersion:   tls.VersionTLS12,
+	})
 }
 
 func newSignalChannel() <-chan os.Signal {
