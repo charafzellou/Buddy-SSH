@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	ws "github.com/coder/websocket"
@@ -29,7 +30,11 @@ type Gateway struct {
 	KeepaliveInterval  time.Duration
 	IdleTimeout        time.Duration
 	DialSSH            backendssh.DialFunc
+	// MaxConnections caps concurrent websocket connections. Zero means no
+	// limit.
+	MaxConnections int
 
+	openConnections   atomic.Int64
 	mutex             sync.Mutex
 	activeConnections map[*ws.Conn]struct{}
 }
@@ -53,6 +58,13 @@ func (gateway *Gateway) ServeHTTP(writer http.ResponseWriter, request *http.Requ
 
 	if !gateway.OriginValidator.Validate(request) {
 		http.Error(writer, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+		return
+	}
+
+	open := gateway.openConnections.Add(1)
+	defer gateway.openConnections.Add(-1)
+	if gateway.MaxConnections > 0 && open > int64(gateway.MaxConnections) {
+		http.Error(writer, "connection limit reached", http.StatusServiceUnavailable)
 		return
 	}
 

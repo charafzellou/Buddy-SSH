@@ -84,6 +84,7 @@ func newGateway(cfg config.Config) *websocket.Gateway {
 	)
 	gateway.KeepaliveInterval = cfg.Keepalive
 	gateway.IdleTimeout = cfg.IdleTimeout
+	gateway.MaxConnections = cfg.MaxConnections
 
 	return gateway
 }

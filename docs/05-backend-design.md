@@ -196,7 +196,6 @@ type Config struct {
     ShutdownTimeout time.Duration // default 30s
     TLSCert         string        // optional; if empty, plaintext (dev)
     TLSKey          string
-    MetricsEnabled  bool          // default false
 }
 ```
 
@@ -264,7 +263,9 @@ type Config struct {
 
 ## 9. Telemetry (`internal/telemetry`, opt-in)
 
-- `GET /metrics` (Prometheus) when `MetricsEnabled`:
+Not implemented. The planned design:
+
+- `GET /metrics` (Prometheus), enabled by a setting:
   - `buddy_ssh_connections_active` (gauge)
   - `buddy_ssh_connection_duration_seconds` (histogram)
   - `buddy_ssh_bytes_sent_total` / `buddy_ssh_bytes_received_total` (counters,

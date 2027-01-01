@@ -31,7 +31,6 @@ type Config struct {
 	ShutdownTimeout time.Duration
 	TLSCert         string
 	TLSKey          string
-	MetricsEnabled  bool
 }
 
 // Load reads configuration from environment variables, applies defaults, and
@@ -49,7 +48,6 @@ func Load() (Config, error) {
 		ShutdownTimeout: defaultShutdownTimeout,
 		TLSCert:         strings.TrimSpace(os.Getenv("BUDDY_SSH_TLS_CERT")),
 		TLSKey:          strings.TrimSpace(os.Getenv("BUDDY_SSH_TLS_KEY")),
-		MetricsEnabled:  false,
 	}
 
 	if value := strings.TrimSpace(os.Getenv("BUDDY_SSH_PORT")); value != "" {
@@ -102,14 +100,6 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("parse BUDDY_SSH_SHUTDOWN_TIMEOUT: %w", err)
 		}
 		config.ShutdownTimeout = duration
-	}
-
-	if value := strings.TrimSpace(os.Getenv("BUDDY_SSH_METRICS_ENABLED")); value != "" {
-		metricsEnabled, err := strconv.ParseBool(value)
-		if err != nil {
-			return Config{}, fmt.Errorf("parse BUDDY_SSH_METRICS_ENABLED: %w", err)
-		}
-		config.MetricsEnabled = metricsEnabled
 	}
 
 	if err := config.Validate(); err != nil {
