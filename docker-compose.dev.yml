@@ -4,7 +4,7 @@ services:
     working_dir: /workspace
     command: sh -c "cd apps/backend && go mod download && go run ./cmd/buddy-ssh"
     environment:
-      BUDDY_SSH_TOKEN: ${BUDDY_SSH_TOKEN:-dev-token-change-me}
+      BUDDY_SSH_TOKEN: ${BUDDY_SSH_TOKEN:?set BUDDY_SSH_TOKEN}
       BUDDY_SSH_ALLOWED_ORIGINS: ${BUDDY_SSH_ALLOWED_ORIGINS:-http://localhost:5173}
     ports:
       - "8443:8443"
