@@ -3,6 +3,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, nextTick } from 'vue'
+import { setAccessToken } from '@/services/accessToken'
 import { useSessionStore } from '@/stores/useSessionStore'
 import WorkspaceView from './WorkspaceView.vue'
 
@@ -99,6 +100,7 @@ describe('WorkspaceView', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-07-30T12:00:00Z'))
     setActivePinia(createPinia())
+    setAccessToken('entered-token')
     transportMocks.instances.length = 0
     knownHostsMocks.forget.mockClear()
     knownHostsMocks.lookup.mockClear().mockResolvedValue(null)
@@ -131,7 +133,7 @@ describe('WorkspaceView', () => {
     const store = useSessionStore()
 
     expect(transport.options.url).toMatch(/^ws:\/\/localhost(?::\d+)?\/ws$/)
-    expect(transport.options.token).toBe('dev-token')
+    expect(transport.options.token).toBe('entered-token')
     expect(transport.connect).toHaveBeenCalledTimes(1)
     expect(transport.send).toHaveBeenCalledTimes(3)
     expect(transport.send.mock.calls.slice(0, 3).map(([message]) => message.type)).toEqual([

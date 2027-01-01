@@ -13,6 +13,7 @@ import ProfileEditor from '@/components/profiles/ProfileEditor.vue'
 import ProfileList from '@/components/profiles/ProfileList.vue'
 import TerminalPane from '@/components/terminal/TerminalPane.vue'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
+import { accessToken, forgetAccessToken } from '@/services/accessToken'
 import type { PublicKeySubmission } from '@/services/authSubmission'
 import { sendPublicKeyAuth } from '@/services/authSubmission'
 import type { Profile } from '@/services/storage'
@@ -93,7 +94,6 @@ const sessionStore = useSessionStore()
 const knownHostsStore = useKnownHostsStore()
 const profileStore = useProfileStore()
 
-const transportToken = (import.meta.env.VITE_BUDDY_SSH_TOKEN ?? 'dev-token').trim() || 'dev-token'
 const activeLatency = computed(() => {
   if (!sessionStore.activeTabId) {
     return null
@@ -112,7 +112,7 @@ function handleConnect(payload: QuickConnectPayload): void {
 
   const transport = new WebSocketTransport({
     url: createWebSocketURL(),
-    token: transportToken,
+    token: accessToken.value,
     encoding: 'msgpack',
   })
 
@@ -533,6 +533,12 @@ function isProtocolError(error: unknown): error is ErrorMessage {
   )
 }
 
+// A reload closes every session and brings back the token prompt.
+function handleForgetToken(): void {
+  forgetAccessToken()
+  window.location.reload()
+}
+
 function createMessageID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
@@ -604,6 +610,9 @@ onUnmounted(() => {
         </button>
         <button class="rounded-full border border-sky-400/40 bg-sky-500/10 px-4 py-2 text-sm font-medium text-sky-600 transition hover:bg-sky-500/20 dark:text-sky-300" @click="isQuickConnectOpen = true">
           Quick Connect
+        </button>
+        <button class="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-[var(--app-muted)] transition hover:border-sky-300 dark:border-slate-700" @click="handleForgetToken">
+          Forget token
         </button>
       </div>
     </template>
