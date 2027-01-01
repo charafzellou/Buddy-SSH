@@ -1,6 +1,6 @@
 services:
   backend:
-    image: golang:1.26.5-alpine
+    image: golang:1.26.12-alpine
     working_dir: /workspace
     command: sh -c "cd apps/backend && go mod download && go run ./cmd/buddy-ssh"
     environment:
