@@ -1,0 +1,46 @@
+name: Image smoke test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  serves-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Start the Compose service
+        run: |
+          echo "BUDDY_SSH_TOKEN=$(openssl rand -hex 32)" > .env
+          docker compose up --detach --build
+
+      - name: Check that the frontend is served
+        run: |
+          curl --silent --fail --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8443/healthz
+          page=$(curl --silent --fail http://localhost:8443/)
+          script=$(echo "$page" | grep -o '/assets/[^"]*\.js' | head -n 1)
+          test -n "$script"
+          curl --silent --fail --output /dev/null --write-out '%{content_type}\n' "http://localhost:8443$script" | grep javascript
+
+      - name: Check that the page origin may open a WebSocket
+        run: |
+          token=$(cut -d= -f2 .env)
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 \
+            --header 'Connection: Upgrade' --header 'Upgrade: websocket' \
+            --header 'Sec-WebSocket-Version: 13' --header 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+            --header "Sec-WebSocket-Protocol: buddy-ssh.json, buddy-ssh.auth.$token" \
+            --header 'Origin: http://localhost:8443' \
+            http://localhost:8443/ws) || true
+          test "$status" = 101
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs

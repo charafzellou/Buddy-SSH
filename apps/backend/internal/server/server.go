@@ -18,7 +18,10 @@ import (
 	"github.com/charafzellou/buddy-ssh/apps/backend/internal/websocket"
 )
 
-//go:embed web/*
+// The Docker build copies the frontend build over web/. The all: prefix keeps
+// Vite chunks whose names start with "_".
+//
+//go:embed all:web
 var embeddedWeb embed.FS
 
 type healthResponse struct {
