@@ -99,8 +99,15 @@ func (session *gatewaySession) Run(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	frames := make(chan incomingFrame, 1)
-	go session.readLoop(ctx, frames)
+	// connectCtx ends as soon as the websocket can no longer be read, which
+	// aborts an SSH connect that is still in progress.
+	connectCtx, abortConnect := context.WithCancel(ctx)
+	defer abortConnect()
+
+	// The buffer leaves room for frames sent during an inline connect, so the
+	// read loop still reaches the read error that follows them.
+	frames := make(chan incomingFrame, 16)
+	go session.readLoop(ctx, frames, abortConnect)
 
 	var (
 		haveAuth     bool
@@ -112,7 +119,15 @@ func (session *gatewaySession) Run(ctx context.Context) error {
 		kbdResult    chan connectOutcome
 	)
 
-	defer closeActiveSSHSession(sshState)
+	defer func() {
+		// A keyboard-interactive connect may still be running: stop it and
+		// close whatever it returns.
+		if kbdResult != nil {
+			cancel()
+			closeActiveSSHSession((<-kbdResult).session)
+		}
+		closeActiveSSHSession(sshState)
+	}()
 
 	for {
 		var keepaliveResults <-chan error
@@ -216,14 +231,17 @@ func (session *gatewaySession) Run(ctx context.Context) error {
 					requestID := header.ID
 					connectInit, connectAuth, connectMsg := initMessage, authMessage, typed
 					go func() {
-						active, connectErr := session.connectSSH(ctx, connectInit, connectAuth, connectMsg, session.keyboardInteractiveChallenge(ctx, responses))
+						active, connectErr := session.connectSSH(ctx, connectCtx, connectInit, connectAuth, connectMsg, session.keyboardInteractiveChallenge(connectCtx, responses))
 						result <- connectOutcome{session: active, err: connectErr, requestID: requestID}
 					}()
 					continue
 				}
 
-				active, connectErr := session.connectSSH(ctx, initMessage, authMessage, typed, nil)
+				active, connectErr := session.connectSSH(ctx, connectCtx, initMessage, authMessage, typed, nil)
 				if connectErr != nil {
+					if connectCtx.Err() != nil {
+						return nil
+					}
 					mapped := mapSessionError(connectErr)
 					_ = session.writeStatus(ctx, header.ID, statusStateError, &mapped.message)
 					return session.writeCloseError(ctx, header.ID, mapped.code, mapped.message, ws.StatusInternalError)
@@ -278,6 +296,9 @@ func (session *gatewaySession) Run(ctx context.Context) error {
 			kbdResult = nil
 
 			if outcome.err != nil {
+				if connectCtx.Err() != nil {
+					return nil
+				}
 				mapped := mapSessionError(outcome.err)
 				_ = session.writeStatus(ctx, outcome.requestID, statusStateError, &mapped.message)
 				return session.writeCloseError(ctx, outcome.requestID, mapped.code, mapped.message, ws.StatusInternalError)
@@ -413,6 +434,7 @@ func (session *gatewaySession) keyboardInteractiveChallenge(ctx context.Context,
 
 func (session *gatewaySession) connectSSH(
 	ctx context.Context,
+	connectCtx context.Context,
 	initMessage protocol.InitMessage,
 	authMessage protocol.AuthMessage,
 	connectMessage protocol.ConnectMessage,
@@ -425,10 +447,19 @@ func (session *gatewaySession) connectSSH(
 	}
 
 	address := net.JoinHostPort(initMessage.Payload.Target.Host, strconv.Itoa(initMessage.Payload.Target.Port))
-	client, err := backendssh.DialWithCleanup("tcp", address, clientConfig, session.dialSSH, credentialBuffers(authMessage.Payload)...)
+	dial := session.dialSSH
+	if dial == nil {
+		dial = backendssh.ContextDialer(connectCtx)
+	}
+	client, err := backendssh.DialWithCleanup("tcp", address, clientConfig, dial, credentialBuffers(authMessage.Payload)...)
 	if err != nil {
 		return nil, err
 	}
+
+	// The requests below wait for the server. Closing the client unblocks them
+	// if the websocket goes away first.
+	stopAbort := context.AfterFunc(connectCtx, func() { _ = client.Close() })
+	defer stopAbort()
 
 	sshSession, err := backendssh.NewSession(client)
 	if err != nil {
@@ -534,17 +565,24 @@ func (session *gatewaySession) pipeStream(ctx context.Context, results chan<- er
 	}
 }
 
-func (session *gatewaySession) readLoop(ctx context.Context, frames chan<- incomingFrame) {
+func (session *gatewaySession) readLoop(ctx context.Context, frames chan<- incomingFrame, abortConnect context.CancelFunc) {
 	defer close(frames)
 
 	for {
 		_, payload, err := session.connection.Read(ctx)
 		if err != nil {
-			frames <- incomingFrame{err: err}
-			return
+			abortConnect()
 		}
 
-		frames <- incomingFrame{payload: payload}
+		// Run may already have returned, so never block on the send alone.
+		select {
+		case frames <- incomingFrame{payload: payload, err: err}:
+		case <-ctx.Done():
+			return
+		}
+		if err != nil {
+			return
+		}
 	}
 }
 
