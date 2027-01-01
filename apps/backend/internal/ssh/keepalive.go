@@ -93,13 +93,10 @@ func StartKeepalive(
 					return
 				}
 
-				ok, _, err := client.SendRequest("keepalive@openssh.com", true, nil)
-				if err != nil {
+				// Any reply shows the peer is alive. OpenSSH answers this
+				// request with a failure, so only a transport error counts.
+				if _, _, err := client.SendRequest("keepalive@openssh.com", true, nil); err != nil {
 					results <- err
-					return
-				}
-				if !ok {
-					results <- fmt.Errorf("ssh keepalive request rejected")
 					return
 				}
 			}
