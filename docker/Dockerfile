@@ -24,13 +24,14 @@ COPY apps/backend/go.sum ./go.sum
 RUN go mod download
 
 COPY apps/backend ./
+# The server embeds internal/server/web, so the frontend goes there before the build.
+COPY --from=frontend-builder /workspace/apps/frontend/dist ./internal/server/web
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /out/buddy-ssh ./cmd/buddy-ssh
 
 FROM gcr.io/distroless/base-debian12:nonroot AS runtime
 WORKDIR /app
 
 COPY --from=backend-builder /out/buddy-ssh /app/buddy-ssh
-COPY --from=frontend-builder /workspace/apps/frontend/dist /app/web
 
 EXPOSE 8443
 
