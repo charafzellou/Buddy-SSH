@@ -220,6 +220,20 @@ export async function getMeta<T>(key: string): Promise<T | undefined> {
   return record?.value as T | undefined
 }
 
+// getOrAddMeta returns the stored value for key, storing candidate first when
+// there is none. One transaction, so two tabs cannot each keep their own. The
+// value is stored as is (no deepToRaw), which a CryptoKey requires.
+export async function getOrAddMeta<T>(key: string, candidate: T): Promise<T> {
+  const db = await getDB()
+  const transaction = db.transaction('meta', 'readwrite')
+  const record = await transaction.store.get(key)
+  if (!record) {
+    await transaction.store.add({ key, value: candidate })
+  }
+  await transaction.done
+  return record ? (record.value as T) : candidate
+}
+
 export async function putMeta(key: string, value: unknown): Promise<void> {
   const db = await getDB()
   await db.put('meta', { key, value: deepToRaw(value) })

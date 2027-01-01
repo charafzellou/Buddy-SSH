@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { getInterimKnownHostsKey } from '@/crypto/interimKnownHostsKey'
+import { getInterimKnownHostsKey, interimKnownHostsKeyId } from '@/crypto/interimKnownHostsKey'
 import {
   type CryptoMetadata,
   deleteKnownHost,
@@ -34,7 +34,7 @@ export const useKnownHostsStore = defineStore('knownHosts', () => {
       version: 1,
       kdf: { algo: 'interim-session', params: {}, salt: '' },
       cipher: { algo: 'AES-256-GCM', nonce: bytesToBase64(nonce) },
-      keyId: 'interim-session-key',
+      keyId: interimKnownHostsKeyId,
       createdAt: now,
     }
 
@@ -71,7 +71,9 @@ export const useKnownHostsStore = defineStore('knownHosts', () => {
 
   async function lookup(host: string): Promise<KnownHostFingerprint | null> {
     const record = await getKnownHost(host)
-    if (!record) {
+    // Records written with the former per-page key can never be decrypted
+    // again, so those hosts have to be verified and pinned anew.
+    if (!record || record.meta.keyId !== interimKnownHostsKeyId) {
       return null
     }
 
