@@ -81,7 +81,6 @@ What the code does:
 What to keep in mind:
 
 - Anyone holding the token can make the backend open SSH connections to any host it can reach. There is no target allowlist.
-- Closing a tab or disconnecting does not currently close the backend's SSH connection; it stays open until the remote side ends it or the server stops. The connection limit counts WebSocket connections, not these.
 - Traffic to the browser is unencrypted unless you configure TLS or put a TLS reverse proxy in front.
 - The key that encrypts the known-host records is stored in the browser next to them, so it does not protect them from scripts running on the same origin.
 - On first connection the fingerprint prompt appears after authentication has already taken place.
