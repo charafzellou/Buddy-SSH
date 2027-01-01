@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
-import { zodToJsonSchema } from 'zod-to-json-schema'
+import * as z from 'zod'
 
 import { messageUnionSchema } from '../src/index'
 
@@ -28,10 +28,12 @@ if (!buildResult.success) {
   process.exit(1)
 }
 
-const schema = zodToJsonSchema(messageUnionSchema, {
-  name: 'BuddySshMessage',
-  target: 'jsonSchema7',
-})
+const { $schema, ...messageSchema } = z.toJSONSchema(messageUnionSchema, { target: 'draft-7' })
+const schema = {
+  $ref: '#/definitions/BuddySshMessage',
+  definitions: { BuddySshMessage: messageSchema },
+  $schema,
+}
 
 await Bun.write(schemaPath, `${JSON.stringify(schema, null, 2)}\n`)
 console.log(`Built shared package into ${distDir}`)
