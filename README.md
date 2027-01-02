@@ -24,6 +24,8 @@ echo "$BUDDY_SSH_TOKEN"
 docker compose up -d --build
 ```
 
+The image contains an amd64 binary. On an arm64 host it only runs with amd64 emulation, as Docker Desktop provides.
+
 Open `http://localhost:8443` and enter the token. The page is served by the Go server. To reach it under another address, set `BUDDY_SSH_ALLOWED_ORIGINS` to that origin and use HTTPS: browsers only provide the cryptography the app needs on HTTPS or localhost.
 
 ## Run in development
@@ -54,7 +56,7 @@ Backend environment variables:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `BUDDY_SSH_TOKEN` | required | Shared token checked on the WebSocket upgrade. Use hexadecimal or another value without spaces, commas, `/` or `=` |
+| `BUDDY_SSH_TOKEN` | required | Shared token checked on the WebSocket upgrade. Use a hexadecimal value: the browser rejects spaces and many punctuation characters, including `,` `/` `=` `@` and `:` |
 | `BUDDY_SSH_ALLOWED_ORIGINS` | empty | Comma-separated exact origins; when empty, only localhost origins are accepted. `docker-compose.yml` sets `http://localhost:8443` |
 | `BUDDY_SSH_PORT` | `8443` | Listen port |
 | `BUDDY_SSH_TLS_CERT`, `BUDDY_SSH_TLS_KEY` | empty | PEM certificate and key files. When both are set the server serves HTTPS, otherwise plain HTTP |
