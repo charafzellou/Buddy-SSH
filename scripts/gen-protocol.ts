@@ -12,6 +12,7 @@ type JsonSchema = {
   additionalProperties?: boolean | JsonSchema
   items?: JsonSchema
   anyOf?: JsonSchema[]
+  oneOf?: JsonSchema[]
   minimum?: number
   maximum?: number
 }
@@ -96,8 +97,8 @@ function goTypeForSchema(
 ): string {
   const resolved = schema.$ref ? resolveRef(root, schema.$ref) : schema
 
-  if (resolved.anyOf?.length) {
-    throw new Error(`Unsupported nested anyOf for ${typeName}`)
+  if (resolved.anyOf?.length || resolved.oneOf?.length) {
+    throw new Error(`Unsupported nested union for ${typeName}`)
   }
 
   if (resolved.type === 'object') {
@@ -219,11 +220,11 @@ if (buildShared.exitCode !== 0) {
 const schema = JSON.parse(await readFile(sharedSchemaPath, 'utf8')) as JsonSchema
 const unionSchema = schema.definitions?.BuddySshMessage as JsonSchema | undefined
 
-if (!unionSchema?.anyOf?.length) {
-  throw new Error('Shared schema is missing definitions.BuddySshMessage.anyOf')
+if (!unionSchema?.oneOf?.length) {
+  throw new Error('Shared schema is missing definitions.BuddySshMessage.oneOf')
 }
 
-for (const messageSchema of unionSchema.anyOf) {
+for (const messageSchema of unionSchema.oneOf) {
   generateMessageStruct(schema, messageSchema)
 }
 

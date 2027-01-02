@@ -297,14 +297,14 @@ Headline requirements:
 | ID | Requirement | Verify |
 |----|-------------|--------|
 | NFR-C1 | Frontend supports the latest two major versions of Chrome, Firefox, Safari, and Edge. | M |
-| NFR-C2 | Backend builds with Go 1.26.5 and runs on linux/amd64 and linux/arm64. | T |
+| NFR-C2 | Backend builds with Go 1.26.12 and runs on linux/amd64 and linux/arm64. | T |
 | NFR-C3 | The container image is non-root and distroless or alpine-based. | I |
 
 ---
 
 ## 5. Constraints
 
-1. **Languages & versions**: Go 1.26.5, TypeScript 7.0, Vue 3.5.40, Vite 8.1.5,
+1. **Languages & versions**: Go 1.26.12, TypeScript 7.0, Vue 3.5.49, Vite 8.4.6,
    Pinia 3.0.4 — fixed by `PROMPT.md`.
 2. **No backend secret storage**: the backend must not persist passwords,
    usernames, keys, passphrases, or sessions. (FR-100..104, NFR-S4.)

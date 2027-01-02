@@ -28,7 +28,7 @@ Open `http://localhost:8443` and enter the token. The page is served by the Go s
 
 ## Run in development
 
-Requirements: [Bun](https://bun.sh) 1.3.14 and Go 1.26.5 (the versions used in CI).
+Requirements: [Bun](https://bun.sh) 1.3.14 and Go 1.26.12 (the versions used in CI).
 
 ```bash
 bun install

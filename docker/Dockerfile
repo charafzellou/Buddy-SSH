@@ -16,7 +16,7 @@ COPY scripts ./scripts
 RUN bun run --filter @buddy-ssh/shared build
 RUN bun run --filter @buddy-ssh/frontend build
 
-FROM golang:1.26.5-alpine AS backend-builder
+FROM golang:1.26.12-alpine AS backend-builder
 WORKDIR /workspace/apps/backend
 
 COPY apps/backend/go.mod ./go.mod
